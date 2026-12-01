@@ -30,9 +30,9 @@
               surface: '#0f1624',
               card: '#111927',
               border: '#1e2c42',
-              cyan: '#00f0ff',
-              emerald: '#00ff9d',
-              text: '#e6edf7',
+              cyan: '#38bdf8',
+              emerald: '#34d399',
+              text: '#e2e8f0',
               muted: '#94a3b8',
             },
           },
@@ -51,38 +51,59 @@
   </script>
 
   <style>
-    /* Latar belakang grid terminal & nuansa siber */
+    /* Latar belakang grid terminal & nuansa siber lembut */
     body {
       background-color: #0a0e17;
-      color: #e6edf7;
+      color: #e2e8f0;
       font-family: 'JetBrains Mono', 'Inter', monospace;
       background-image:
-        radial-gradient(circle at 15% 10%, rgba(0, 240, 255, 0.06), transparent 35%),
-        radial-gradient(circle at 85% 20%, rgba(0, 255, 157, 0.05), transparent 35%),
-        linear-gradient(to right, rgba(0, 240, 255, 0.035) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.045), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(52, 211, 153, 0.035), transparent 36%),
+        linear-gradient(to right, rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
       overflow-x: hidden;
     }
 
     .term-panel {
+      position: relative;
       background: rgba(17, 25, 39, 0.88);
       border: 1px solid #1e2c42;
       backdrop-filter: blur(8px);
+      overflow: hidden;
       transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
 
+    .term-panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(56, 189, 248, 0.11),
+        rgba(52, 211, 153, 0.04) 40%,
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .term-panel:hover::before {
+      opacity: 1;
+    }
+
     .term-panel:hover {
-      border-color: rgba(0, 240, 255, 0.45);
-      box-shadow: 0 10px 30px -12px rgba(0, 240, 255, 0.14);
+      border-color: rgba(56, 189, 248, 0.42);
+      box-shadow: 0 10px 28px -12px rgba(2, 6, 23, 0.65);
     }
 
     .glow-cyan {
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.12);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.09);
     }
 
     .glow-emerald {
-      box-shadow: 0 0 24px rgba(0, 255, 157, 0.12);
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.1);
     }
 
     /* Scrollbar khusus output CLI */
@@ -97,7 +118,11 @@
       border-radius: 4px;
     }
     #terminal-output::-webkit-scrollbar-thumb:hover {
-      background: #00f0ff;
+      background: #38bdf8;
+    }
+
+    .print-only {
+      display: none;
     }
 
     /* Tata letak cetak / Save as PDF dengan latar putih bersih */
@@ -118,6 +143,10 @@
         display: none !important;
       }
 
+      .print-only {
+        display: block !important;
+      }
+
       main {
         max-width: 100% !important;
         padding: 0 !important;
@@ -129,6 +158,10 @@
         page-break-inside: avoid;
       }
 
+      #projects-grid {
+        grid-template-columns: 1fr !important;
+      }
+
       .term-panel,
       .project-card {
         background: #ffffff !important;
@@ -136,6 +169,10 @@
         box-shadow: none !important;
         color: #111827 !important;
         break-inside: avoid;
+      }
+
+      .term-panel::before {
+        display: none !important;
       }
 
       .project-card {
@@ -174,12 +211,63 @@
     </div>
   </div>
 
+  <!-- Modal Detail Proyek / Pengalaman -->
+  <div
+    id="project-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    class="fixed inset-0 z-50 no-print hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+  >
+    <div id="project-modal-panel" class="w-full max-w-2xl rounded-2xl bg-terminal-card border border-terminal-cyan/40 p-6 sm:p-7 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 border-b border-terminal-border pb-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="modal-badge" class="px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold"></span>
+            <span id="modal-org" class="text-terminal-muted"></span>
+          </div>
+          <h3 id="modal-title" class="text-lg sm:text-xl font-bold text-white"></h3>
+        </div>
+        <button
+          type="button"
+          id="close-modal-btn"
+          aria-label="Tutup modal detail"
+          class="px-2.5 py-1.5 rounded-lg bg-terminal-surface text-slate-300 border border-terminal-border hover:border-rose-400 hover:text-rose-300 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+        >
+          ESC / Tutup
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+        <div>
+          <h4 class="text-xs uppercase tracking-wider text-terminal-cyan font-semibold mb-1.5">// Ringkasan &amp; Fokus Teknis</h4>
+          <p id="modal-summary"></p>
+        </div>
+
+        <div id="modal-abstract-wrapper" class="hidden rounded-xl bg-[#070b12] border border-terminal-border p-4 space-y-1.5">
+          <h4 class="text-xs uppercase tracking-wider text-terminal-emerald font-semibold">// Abstrak Penelitian</h4>
+          <p id="modal-abstract" class="text-slate-300 leading-relaxed"></p>
+        </div>
+
+        <div>
+          <h4 class="text-xs uppercase tracking-wider text-terminal-emerald font-semibold mb-1.5">// Rincian Pelaksanaan</h4>
+          <ul id="modal-highlights" class="space-y-1.5 list-disc list-inside marker:text-terminal-cyan"></ul>
+        </div>
+
+        <div>
+          <h4 class="text-xs uppercase tracking-wider text-terminal-cyan font-semibold mb-2">// Tools &amp; Kompetensi</h4>
+          <div id="modal-tags" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 1. HEADER & NAVIGASI -->
   <header class="sticky top-0 z-40 no-print bg-terminal-bg/90 backdrop-blur-md border-b border-terminal-border">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <!-- Brand / Prompt -->
       <a href="#about" class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-white shrink-0 group">
-        <span class="w-2.5 h-2.5 rounded-full bg-terminal-emerald group-hover:shadow-[0_0_10px_#00ff9d] transition-shadow"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-terminal-emerald group-hover:shadow-[0_0_10px_#34d399] transition-shadow"></span>
         <span>zahra<span class="text-terminal-cyan">@kali</span>:~$ <span class="text-terminal-emerald">./web-profile-zahra</span></span>
       </a>
 
@@ -189,7 +277,7 @@
         <a href="#terminal" class="hover:text-terminal-cyan transition-colors">Terminal</a>
         <a href="#projects" class="hover:text-terminal-cyan transition-colors">Projects</a>
         <a href="#skills" class="hover:text-terminal-cyan transition-colors">Skills</a>
-        <a href="#education" class="hover:text-terminal-cyan transition-colors">Education</a>
+        <a href="#education" class="hover:text-terminal-cyan transition-colors">Education &amp; Achievements</a>
       </nav>
 
       <!-- Tombol Cetak / PDF -->
@@ -247,7 +335,7 @@
               Zahra Agustina, <span class="text-terminal-cyan">S.Kom.</span>
             </h1>
             <p class="text-xs sm:text-sm text-terminal-emerald">
-              Sarjana Sistem Informasi (2026) &bull; Universitas Ahmad Dahlan (UAD)
+              Sarjana Sistem Informasi (2022–2026) &bull; Universitas Ahmad Dahlan (UAD)
             </p>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Lulusan S1 Sistem Informasi dari Universitas Ahmad Dahlan (UAD) dengan fokus pada
@@ -315,7 +403,7 @@
             </div>
             <div class="flex items-start justify-between gap-3 border-b border-terminal-border/60 pb-2.5">
               <dt class="text-terminal-muted shrink-0">Education</dt>
-              <dd class="text-white text-right">S1 Sistem Informasi — UAD (2026)</dd>
+              <dd class="text-white text-right">S1 Sistem Informasi — UAD (2022–2026)</dd>
             </div>
             <div class="flex items-start justify-between gap-3 border-b border-terminal-border/60 pb-2.5">
               <dt class="text-terminal-muted shrink-0">Location</dt>
@@ -385,9 +473,9 @@
         <!-- Baris Judul Terminal & Quick Command Buttons -->
         <div class="bg-terminal-surface px-4 py-3 border-b border-terminal-border flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex items-center gap-2 text-xs text-terminal-muted">
-            <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
-            <span class="w-3 h-3 rounded-full bg-amber-400/80"></span>
-            <span class="w-3 h-3 rounded-full bg-emerald-400/80"></span>
+            <span class="w-3 h-3 rounded-full bg-rose-500/75"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-400/75"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-400/75"></span>
             <span class="ml-1.5">bash — zahra@kali:~/web-profile-zahra</span>
           </div>
 
@@ -395,8 +483,6 @@
             <button type="button" data-cmd="help" class="cmd-chip px-2.5 py-1 rounded-md bg-[#0a0e17] text-terminal-cyan border border-terminal-border hover:border-terminal-cyan transition-colors cursor-pointer">help</button>
             <button type="button" data-cmd="whoami" class="cmd-chip px-2.5 py-1 rounded-md bg-[#0a0e17] text-terminal-emerald border border-terminal-border hover:border-terminal-emerald transition-colors cursor-pointer">whoami</button>
             <button type="button" data-cmd="skills" class="cmd-chip px-2.5 py-1 rounded-md bg-[#0a0e17] text-terminal-cyan border border-terminal-border hover:border-terminal-cyan transition-colors cursor-pointer">skills</button>
-            <button type="button" data-cmd="projects" class="cmd-chip px-2.5 py-1 rounded-md bg-[#0a0e17] text-terminal-emerald border border-terminal-border hover:border-terminal-emerald transition-colors cursor-pointer">projects</button>
-            <button type="button" data-cmd="research" class="cmd-chip px-2.5 py-1 rounded-md bg-[#0a0e17] text-terminal-cyan border border-terminal-border hover:border-terminal-cyan transition-colors cursor-pointer">research</button>
             <button type="button" data-cmd="contact" class="cmd-chip px-2.5 py-1 rounded-md bg-[#0a0e17] text-terminal-emerald border border-terminal-border hover:border-terminal-emerald transition-colors cursor-pointer">contact</button>
             <button type="button" data-cmd="clear" class="cmd-chip px-2.5 py-1 rounded-md bg-[#0a0e17] text-rose-400 border border-terminal-border hover:border-rose-400 transition-colors cursor-pointer">clear</button>
           </div>
@@ -405,11 +491,11 @@
         <!-- Area Keluaran Terminal -->
         <div
           id="terminal-output"
-          class="p-4 sm:p-5 text-xs sm:text-[13px] space-y-3 h-64 overflow-y-auto text-slate-300 leading-relaxed"
+          class="p-4 sm:p-5 text-xs sm:text-[13px] space-y-3 h-56 overflow-y-auto text-slate-300 leading-relaxed"
         >
           <div>
             <span class="text-terminal-emerald">Selamat datang di terminal profil Zahra Agustina, S.Kom.</span><br />
-            <span class="text-terminal-muted">Ketik atau klik <span class="text-terminal-cyan font-semibold">help</span> untuk melihat daftar perintah (<span class="text-slate-200">help, whoami, skills, projects, research, contact, clear</span>).</span>
+            <span class="text-terminal-muted">Ketik atau klik <span class="text-terminal-cyan font-semibold">help</span> untuk melihat daftar perintah (<span class="text-slate-200">help, whoami, skills, contact, clear</span>).</span>
           </div>
         </div>
 
@@ -423,7 +509,7 @@
             type="text"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Ketik perintah (mis. contact, skills, projects)..."
+            placeholder="Ketik perintah (mis. whoami, skills, contact)..."
             class="w-full min-w-0 bg-transparent text-white placeholder-slate-600 focus:outline-none"
           />
           <button
@@ -477,100 +563,213 @@
         </div>
       </div>
 
-      <div id="projects-grid" class="grid grid-cols-1 gap-5">
+      <!-- Grid Kartu Ringkas 2 Kolom -->
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
         <!-- Kartu 1: Cybersecurity & Web Hacking Bootcamp (Nusacodes) -->
-        <article data-category="cybersecurity" class="project-card term-panel rounded-2xl p-6 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-            <div>
-              <div class="flex flex-wrap items-center gap-2 text-xs mb-1">
-                <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
-                  CYBERSECURITY &bull; BOOTCAMP
-                </span>
-                <span class="text-terminal-muted">Nusacodes</span>
-              </div>
-              <h3 class="text-lg font-bold text-white">Cybersecurity &amp; Web Hacking Bootcamp (Nusacodes)</h3>
+        <article
+          data-category="cybersecurity"
+          data-open-project="bootcamp"
+          class="project-card term-panel rounded-2xl p-6 flex flex-col justify-between space-y-4 cursor-pointer"
+        >
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
+                CYBERSECURITY &bull; BOOTCAMP
+              </span>
+              <span class="text-terminal-muted">Nusacodes</span>
             </div>
-            <span class="print-badge text-xs text-terminal-emerald px-2.5 py-1 rounded bg-[#0a0e17] border border-terminal-border shrink-0 self-start">
-              DVWA &bull; Nuclei &bull; ffuf &bull; sqlmap &bull; Nmap
-            </span>
+            <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
+              Cybersecurity &amp; Web Hacking Bootcamp (Nusacodes)
+            </h3>
+            <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              Praktik pengujian kerentanan aplikasi web berbasis OWASP Top 10 di lab DVWA, pemindaian dan enumerasi celah keamanan, serta analisis studi kasus insiden BSI 2023.
+            </p>
           </div>
 
-          <ul class="space-y-1.5 text-xs sm:text-[13px] text-slate-300 list-disc list-inside marker:text-terminal-cyan leading-relaxed">
-            <li>Melakukan pengujian kerentanan aplikasi web (<strong class="text-white">OWASP Top 10</strong>, termasuk <strong class="text-white">SQL Injection</strong> dan <strong class="text-white">Stored XSS</strong>) pada lingkungan <strong class="text-white">DVWA</strong> yang dijalankan melalui <strong class="text-white">Docker</strong> dan <strong class="text-white">XAMPP</strong>.</li>
-            <li>Melakukan inspeksi <strong class="text-white">HTTP header dan cookie</strong> menggunakan <strong class="text-white">Browser DevTools</strong> serta menjalankan pemindaian dan enumerasi dengan <strong class="text-white">Nuclei v3.11.1</strong>, <strong class="text-white">ffuf v2.3.0</strong>, <strong class="text-white">sqlmap</strong>, dan <strong class="text-white">Nmap</strong>.</li>
-            <li>Menyusun analisis studi kasus insiden kebocoran data <strong class="text-white">BSI 2023</strong> dari sisi dampak kerentanan sistem dan langkah mitigasi keamanan.</li>
-          </ul>
+          <div class="pt-3 border-t border-terminal-border/60 flex items-center justify-between gap-3 no-print">
+            <span class="text-[11px] text-terminal-muted">Klik untuk rincian &amp; tools</span>
+            <button
+              type="button"
+              data-open-project="bootcamp"
+              class="px-3.5 py-1.5 rounded-lg bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/40 hover:bg-terminal-cyan hover:text-terminal-bg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              Lihat Detail &rarr;
+            </button>
+          </div>
+
+          <!-- Rincian khusus Cetak PDF -->
+          <div class="print-only space-y-2 pt-2 border-t border-gray-300 text-xs">
+            <ul class="list-disc list-inside space-y-1">
+              <li>Pengujian OWASP Top 10 (SQL Injection &amp; Stored XSS) pada DVWA via Docker dan XAMPP.</li>
+              <li>Inspeksi HTTP header/cookie menggunakan Browser DevTools serta enumerasi/pemindaian dengan Nuclei v3.11.1, ffuf v2.3.0, sqlmap, dan Nmap.</li>
+              <li>Analisis studi kasus insiden kebocoran data BSI 2023 dan langkah mitigasinya.</li>
+            </ul>
+            <div><strong>Tools:</strong> OWASP Top 10, DVWA, Docker, XAMPP, Nuclei v3.11.1, ffuf v2.3.0, sqlmap, Nmap</div>
+          </div>
         </article>
 
         <!-- Kartu 2: Linux Wargames & CTF Labs -->
-        <article data-category="cybersecurity" class="project-card term-panel rounded-2xl p-6 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-            <div>
-              <div class="flex flex-wrap items-center gap-2 text-xs mb-1">
-                <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
-                  CYBERSECURITY &bull; LINUX &amp; CTF LABS
-                </span>
-                <span class="text-terminal-muted">OverTheWire Bandit &amp; CyLab Security Academy</span>
-              </div>
-              <h3 class="text-lg font-bold text-white">Linux Wargames &amp; CTF Labs</h3>
+        <article
+          data-category="cybersecurity"
+          data-open-project="wargames"
+          class="project-card term-panel rounded-2xl p-6 flex flex-col justify-between space-y-4 cursor-pointer"
+        >
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
+                CYBERSECURITY &bull; LINUX &amp; CTF
+              </span>
+              <span class="text-terminal-muted">OverTheWire &amp; CyLab</span>
             </div>
-            <span class="print-badge text-xs text-terminal-emerald px-2.5 py-1 rounded bg-[#0a0e17] border border-terminal-border shrink-0 self-start">
-              SSH (Port 2220) &bull; Linux CLI &bull; PrivEsc
-            </span>
+            <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
+              Linux Wargames &amp; CTF Labs
+            </h3>
+            <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              Latihan penguasaan Linux CLI, akses jarak jauh SSH, manajemen hak akses sistem file, serta teknik privilege escalation pada tantangan wargames dan CTF.
+            </p>
           </div>
 
-          <ul class="space-y-1.5 text-xs sm:text-[13px] text-slate-300 list-disc list-inside marker:text-terminal-cyan leading-relaxed">
-            <li>Menyelesaikan seluruh <strong class="text-white">33 level OverTheWire Bandit</strong> melalui koneksi <strong class="text-white">SSH (port 2220)</strong> dengan penguasaan perintah dasar hingga lanjutan di lingkungan <strong class="text-white">Linux CLI</strong>.</li>
-            <li>Mengerjakan berbagai tantangan <strong class="text-white">CyLab Security Academy</strong> yang mencakup manajemen <strong class="text-white">file permissions</strong>, teknik <strong class="text-white">shell escapes</strong>, serta konsep dasar <strong class="text-white">privilege escalation</strong>.</li>
-          </ul>
+          <div class="pt-3 border-t border-terminal-border/60 flex items-center justify-between gap-3 no-print">
+            <span class="text-[11px] text-terminal-muted">Klik untuk rincian &amp; tools</span>
+            <button
+              type="button"
+              data-open-project="wargames"
+              class="px-3.5 py-1.5 rounded-lg bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/40 hover:bg-terminal-cyan hover:text-terminal-bg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              Lihat Detail &rarr;
+            </button>
+          </div>
+
+          <!-- Rincian khusus Cetak PDF -->
+          <div class="print-only space-y-2 pt-2 border-t border-gray-300 text-xs">
+            <ul class="list-disc list-inside space-y-1">
+              <li>Menyelesaikan seluruh 33 level OverTheWire Bandit melalui SSH (port 2220) menggunakan utilitas Linux CLI.</li>
+              <li>Mengerjakan tantangan CyLab Security Academy terkait file permissions, shell escapes, dan dasar privilege escalation.</li>
+            </ul>
+            <div><strong>Tools:</strong> Linux CLI, SSH (Port 2220), OverTheWire Bandit, CyLab Security Academy</div>
+          </div>
         </article>
 
-        <!-- Kartu 3: Undergraduate Thesis Research — Wi-Fi QoS Analysis & Optimization -->
-        <article data-category="networking-it" class="project-card term-panel rounded-2xl p-6 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-            <div>
-              <div class="flex flex-wrap items-center gap-2 text-xs mb-1">
-                <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-emerald/15 text-terminal-emerald border border-terminal-emerald/30 font-semibold">
-                  NETWORKING &amp; IT &bull; THESIS RESEARCH
-                </span>
-                <span class="text-terminal-muted">Kampus 4 Universitas Ahmad Dahlan</span>
-              </div>
-              <h3 class="text-lg font-bold text-white">Undergraduate Thesis Research — Wi-Fi QoS Analysis &amp; Optimization (Kampus 4 UAD)</h3>
+        <!-- Kartu 3: Wi-Fi QoS Analysis & Optimization (Kampus 4 UAD) -->
+        <article
+          data-category="networking-it"
+          data-open-project="thesis"
+          class="project-card term-panel rounded-2xl p-6 flex flex-col justify-between space-y-4 cursor-pointer"
+        >
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-emerald/15 text-terminal-emerald border border-terminal-emerald/30 font-semibold">
+                NETWORKING &amp; IT &bull; SKRIPSI
+              </span>
+              <span class="text-terminal-muted">Kampus 4 UAD</span>
             </div>
-            <span class="print-badge text-xs text-terminal-cyan px-2.5 py-1 rounded bg-[#0a0e17] border border-terminal-border shrink-0 self-start">
-              TIPHON &bull; Axence NetTools 5 &bull; IPerf3
-            </span>
+            <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
+              Wi-Fi QoS Analysis &amp; Optimization (Kampus 4 UAD)
+            </h3>
+            <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              Pengukuran empiris QoS jaringan Wi-Fi Kampus 4 UAD (10 titik, 2.4 GHz &amp; 5 GHz) berbasis standar TIPHON serta perumusan lima rekomendasi optimasi berjenjang.
+            </p>
           </div>
 
-          <ul class="space-y-1.5 text-xs sm:text-[13px] text-slate-300 list-disc list-inside marker:text-terminal-emerald leading-relaxed">
-            <li>Melakukan pengukuran empiris <strong class="text-white">Quality of Service (QoS)</strong> yang meliputi parameter <strong class="text-white">throughput, packet loss, delay, dan jitter</strong> mengacu pada standar <strong class="text-white">TIPHON</strong> pada pita frekuensi <strong class="text-white">2.4 GHz dan 5 GHz</strong>.</li>
-            <li>Mengumpulkan serta menganalisis data performa jaringan menggunakan <strong class="text-white">Axence NetTools 5</strong> dan <strong class="text-white">IPerf3</strong> untuk memetakan kualitas layanan di titik-titik akses Kampus 4 UAD.</li>
-            <li>Merancang simulasi dan rekomendasi optimasi topologi jaringan nirkabel menggunakan <strong class="text-white">Cisco Packet Tracer</strong>.</li>
-          </ul>
+          <div class="pt-3 border-t border-terminal-border/60 flex items-center justify-between gap-3 no-print">
+            <span class="text-[11px] text-terminal-muted">Klik untuk abstrak, poin &amp; tools</span>
+            <button
+              type="button"
+              data-open-project="thesis"
+              class="px-3.5 py-1.5 rounded-lg bg-terminal-emerald/15 text-terminal-emerald border border-terminal-emerald/40 hover:bg-terminal-emerald hover:text-terminal-bg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              Lihat Detail &rarr;
+            </button>
+          </div>
+
+          <!-- Rincian khusus Cetak PDF -->
+          <div class="print-only space-y-2 pt-2 border-t border-gray-300 text-xs">
+            <p><strong>Abstrak:</strong> Pengukuran kualitas layanan jaringan Wi-Fi pada 10 titik strategis Kampus 4 UAD (2,4 GHz dan 5 GHz, 120 data per parameter) menggunakan Axence Net Tools5 dan IPerf3 berdasarkan standar TIPHON, menghasilkan lima rekomendasi optimasi berjenjang.</p>
+            <div><strong>Tools:</strong> TIPHON QoS, Axence NetTools 5, IPerf3, Cisco Packet Tracer</div>
+          </div>
         </article>
 
-        <!-- Kartu 4: UI/UX & Web Testing Intern — Lazismu Kotagede -->
-        <article data-category="uiux-web networking-it" class="project-card term-panel rounded-2xl p-6 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-            <div>
-              <div class="flex flex-wrap items-center gap-2 text-xs mb-1">
-                <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
-                  UI/UX &amp; WEB &bull; IT SUPPORT INTERN
-                </span>
-                <span class="text-terminal-muted">Lazismu Kotagede, Yogyakarta</span>
-              </div>
-              <h3 class="text-lg font-bold text-white">UI/UX &amp; Web Testing Intern — Lazismu Kotagede</h3>
+        <!-- Kartu 4: Pengembangan Sistem Kategorisasi Muzakki (Lazismu) -->
+        <article
+          data-category="uiux-web"
+          data-open-project="muzakki"
+          class="project-card term-panel rounded-2xl p-6 flex flex-col justify-between space-y-4 cursor-pointer"
+        >
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
+                SYSTEM &amp; DATA &bull; LAZISMU
+              </span>
+              <span class="text-terminal-muted">Lazismu Kotagede, Yogyakarta</span>
             </div>
-            <span class="print-badge text-xs text-terminal-emerald px-2.5 py-1 rounded bg-[#0a0e17] border border-terminal-border shrink-0 self-start">
-              Dashboard UI/UX &bull; Web Testing &bull; Troubleshooting
-            </span>
+            <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
+              Pengembangan Sistem Kategorisasi Muzakki untuk Optimalisasi Pengelolaan Donasi di Lazismu
+            </h3>
+            <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              Sistem pengelompokan donatur (Muzakki) untuk meningkatkan efisiensi penyaluran donasi, segmentasi donatur, serta analisis profil Muzakki.
+            </p>
           </div>
 
-          <ul class="space-y-1.5 text-xs sm:text-[13px] text-slate-300 list-disc list-inside marker:text-terminal-cyan leading-relaxed">
-            <li>Merancang desain antarmuka (<strong class="text-white">UI/UX</strong>) dan melakukan pengujian fungsional (<strong class="text-white">web testing</strong>) pada dashboard analitik berbasis web untuk pengelolaan data zakat.</li>
-            <li>Memberikan dukungan <strong class="text-white">troubleshooting</strong> harian untuk kendala jaringan lokal, perangkat kerja, dan aplikasi operasional yang digunakan rekan tim.</li>
-          </ul>
+          <div class="pt-3 border-t border-terminal-border/60 flex items-center justify-between gap-3 no-print">
+            <span class="text-[11px] text-terminal-muted">Klik untuk rincian &amp; tools</span>
+            <button
+              type="button"
+              data-open-project="muzakki"
+              class="px-3.5 py-1.5 rounded-lg bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/40 hover:bg-terminal-cyan hover:text-terminal-bg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              Lihat Detail &rarr;
+            </button>
+          </div>
+
+          <!-- Rincian khusus Cetak PDF -->
+          <div class="print-only space-y-2 pt-2 border-t border-gray-300 text-xs">
+            <p>A system developed to categorize Muzakki (donors) in Lazismu with the aim of optimizing donation management, increasing efficiency in donation distribution, and facilitating the analysis of Muzakki profiles.</p>
+            <div><strong>Methods &amp; Tools:</strong> Donation Data Processing, Donor Segmentation, Categorization Algorithms, Data Analysis</div>
+          </div>
+        </article>
+
+        <!-- Kartu 5: UI/UX Dashboard Analitik Zakat & IT Support — Lazismu Kotagede -->
+        <article
+          data-category="uiux-web networking-it"
+          data-open-project="lazismu_uiux"
+          class="project-card term-panel rounded-2xl p-6 flex flex-col justify-between space-y-4 cursor-pointer md:col-span-2"
+        >
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-emerald/15 text-terminal-emerald border border-terminal-emerald/30 font-semibold">
+                UI/UX &amp; WEB TESTING &bull; IT SUPPORT INTERN
+              </span>
+              <span class="text-terminal-muted">Lazismu Kotagede, Yogyakarta</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
+              UI/UX Dashboard Analitik Pengelolaan Zakat &amp; IT Support — Lazismu Kotagede
+            </h3>
+            <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              Perancangan antarmuka (UI/UX) dan pengujian fungsional web pada dashboard analitik pengelolaan zakat, disertai dukungan troubleshooting jaringan lokal, perangkat, dan aplikasi tim.
+            </p>
+          </div>
+
+          <div class="pt-3 border-t border-terminal-border/60 flex items-center justify-between gap-3 no-print">
+            <span class="text-[11px] text-terminal-muted">Klik untuk rincian &amp; tools</span>
+            <button
+              type="button"
+              data-open-project="lazismu_uiux"
+              class="px-3.5 py-1.5 rounded-lg bg-terminal-emerald/15 text-terminal-emerald border border-terminal-emerald/40 hover:bg-terminal-emerald hover:text-terminal-bg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              Lihat Detail &rarr;
+            </button>
+          </div>
+
+          <!-- Rincian khusus Cetak PDF -->
+          <div class="print-only space-y-2 pt-2 border-t border-gray-300 text-xs">
+            <ul class="list-disc list-inside space-y-1">
+              <li>Merancang antarmuka (UI/UX), alur pengguna, dan tata letak visual dashboard analitik pengelolaan zakat.</li>
+              <li>Melakukan pengujian fungsionalitas dan antarmuka berbasis web untuk memastikan kelayakan sebelum digunakan.</li>
+              <li>Memberikan dukungan troubleshooting harian untuk jaringan lokal, perangkat kerja, dan aplikasi operasional tim.</li>
+            </ul>
+            <div><strong>Tools:</strong> UI/UX Design, Wireframing &amp; Prototyping, Functional Web Testing, Network &amp; Device Troubleshooting</div>
+          </div>
         </article>
 
       </div>
@@ -583,7 +782,7 @@
           <p class="text-xs text-terminal-cyan uppercase tracking-widest">// 03. COMPETENCY MATRIX</p>
           <h2 class="text-xl sm:text-2xl font-bold text-white">Technical Skills Matrix</h2>
         </div>
-        <p class="text-xs text-terminal-muted">Cybersecurity &amp; Testing, Networking &amp; IT Support, Web &amp; Tools</p>
+        <p class="text-xs text-terminal-muted">Cybersecurity &amp; Testing, Networking &amp; IT Support, Web &amp; Desain UI/UX</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -630,67 +829,84 @@
           </div>
         </div>
 
-        <!-- Grup 3: Web, Systems & Tools -->
+        <!-- Grup 3: Web, Systems & Desain UI/UX -->
         <div class="term-panel rounded-2xl p-6 space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-terminal-cyan">Web, Systems &amp; Tools</h3>
-            <span class="text-[11px] text-terminal-muted">[SYS/WEB]</span>
+            <h3 class="text-base font-bold text-terminal-cyan">Web, Systems &amp; Desain UI/UX</h3>
+            <span class="text-[11px] text-terminal-muted">[SYS/WEB/UI]</span>
           </div>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Pengelolaan lingkungan Linux &amp; kontainer, inspeksi peramban, serta perancangan dan pengujian antarmuka web.
+            Pengelolaan lingkungan Linux &amp; kontainer, perancangan Desain UI/UX antarmuka web, serta pengujian fungsional sistem.
           </p>
           <div class="flex flex-wrap gap-1.5 pt-1">
-            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-terminal-cyan text-[11px]">Kali Linux &amp; Linux CLI</span>
-            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">SSH</span>
-            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">Docker</span>
-            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">XAMPP</span>
-            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">Browser DevTools</span>
-            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-terminal-emerald text-[11px]">UI/UX Dashboard Design</span>
+            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-terminal-emerald text-[11px]">Desain UI/UX</span>
+            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-terminal-cyan text-[11px]">Wireframing &amp; User Flow</span>
+            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">UI/UX Dashboard Design</span>
             <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">Functional Web Testing</span>
+            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-terminal-cyan text-[11px]">Kali Linux &amp; Linux CLI</span>
+            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">SSH &amp; Docker</span>
+            <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">XAMPP &amp; DevTools</span>
             <span class="print-badge px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-slate-200 text-[11px]">Git &amp; GitHub</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 6. EDUCATION & CAMPUS ACTIVITY SECTION -->
+    <!-- 6. EDUCATION & ACHIEVEMENTS SECTION -->
     <section id="education" class="space-y-4">
       <div class="border-b border-terminal-border pb-3">
-        <p class="text-xs text-terminal-emerald uppercase tracking-widest">// 04. EDUCATION &amp; CAMPUS ACTIVITY</p>
-        <h2 class="text-xl sm:text-2xl font-bold text-white">Education &amp; Campus Activity</h2>
+        <p class="text-xs text-terminal-emerald uppercase tracking-widest">// 04. EDUCATION, ACHIEVEMENTS &amp; ACTIVITY</p>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">Education &amp; Achievements</h2>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <!-- Pendidikan S1 Sistem Informasi UAD -->
-        <div class="md:col-span-7 term-panel rounded-2xl p-6 flex flex-col justify-between space-y-3">
+        <div class="term-panel rounded-2xl p-6 flex flex-col justify-between space-y-3">
           <div class="space-y-2">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
                 SARJANA KOMPUTER (S.Kom.)
               </span>
-              <span class="text-terminal-muted">2026 &bull; Yogyakarta</span>
+              <span class="text-terminal-muted">2022–2026</span>
             </div>
-            <h3 class="text-lg font-bold text-white">S1 Sistem Informasi — Universitas Ahmad Dahlan (UAD)</h3>
+            <h3 class="text-base sm:text-lg font-bold text-white">S1 Sistem Informasi — Universitas Ahmad Dahlan (UAD)</h3>
             <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
-              Membangun landasan kuat pada analisis sistem informasi, arsitektur &amp; evaluasi kualitas jaringan komputer (QoS TIPHON),
-              keamanan sistem informasi, serta rekayasa dan pengujian antarmuka aplikasi web yang siap diterapkan pada peran Cybersecurity, Networking, maupun IT Support.
+              Membangun landasan kuat pada analisis sistem informasi, evaluasi kualitas jaringan Wi-Fi (QoS TIPHON), keamanan sistem informasi, serta rekayasa dan pengujian antarmuka web.
+            </p>
+          </div>
+        </div>
+
+        <!-- Prestasi Kemahasiswaan Tingkat Nasional -->
+        <div class="term-panel rounded-2xl p-6 flex flex-col justify-between space-y-3">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-emerald/15 text-terminal-emerald border border-terminal-emerald/30 font-semibold">
+                PRESTASI &bull; NASIONAL
+              </span>
+              <span class="text-terminal-muted">Juara 2</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-white">Juara 2 Stand Terunik — Kategori Produksi dan Budidaya</h3>
+            <p class="text-xs font-medium text-terminal-cyan">
+              Kompetisi dan Pameran Inovasi Kewirausahaan Mahasiswa: Saudagar Dahlan Muda #3 Tingkat Nasional
+            </p>
+            <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              Meraih penghargaan Juara 2 Stand Terunik pada kategori Produksi dan Budidaya dalam ajang Saudagar Dahlan Muda #3 tingkat nasional.
             </p>
           </div>
         </div>
 
         <!-- Aktivitas Kampus P2K UAD 2023 -->
-        <div class="md:col-span-5 term-panel rounded-2xl p-6 flex flex-col justify-between space-y-3">
+        <div class="term-panel rounded-2xl p-6 flex flex-col justify-between space-y-3">
           <div class="space-y-2">
             <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-emerald/15 text-terminal-emerald border border-terminal-emerald/30 font-semibold">
+              <span class="print-badge px-2.5 py-0.5 rounded bg-terminal-cyan/15 text-terminal-cyan border border-terminal-cyan/30 font-semibold">
                 CAMPUS ACTIVITY
               </span>
               <span class="text-terminal-muted">2023</span>
             </div>
-            <h3 class="text-lg font-bold text-white">Panitia Bagian Lapangan — P2K UAD</h3>
+            <h3 class="text-base sm:text-lg font-bold text-white">Panitia Bagian Lapangan — P2K UAD</h3>
             <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
-              Mengkoordinasikan mobilisasi dan ketertiban alur peserta di lapangan, menjaga ketepatan waktu rangkaian acara,
-              serta sigap menangani kendala operasional bersama tim lintas divisi selama kegiatan Program Pengenalan Kampus.
+              Mengkoordinasikan mobilisasi dan ketertiban alur peserta di lapangan, menjaga ketepatan waktu rangkaian acara, serta sigap menangani kendala operasional bersama tim lintas divisi.
             </p>
           </div>
         </div>
@@ -748,10 +964,21 @@
       const GITHUB_URL = 'https://github.com/zahraagustus';
       const LINKEDIN_URL = 'https://www.linkedin.com/in/zahra-agustina-9b1247445/';
 
+      // Efek sorotan lembut mengikuti kursor pada panel
+      document.querySelectorAll('.term-panel').forEach(function (panel) {
+        panel.addEventListener('mousemove', function (e) {
+          const rect = panel.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          panel.style.setProperty('--mouse-x', x + 'px');
+          panel.style.setProperty('--mouse-y', y + 'px');
+        });
+      });
+
       // 1. Efek ketik pada prompt zahra@kali:~$ whoami
       const typingPhrases = [
         'Zahra Agustina, S.Kom. | Entry-Level Cybersecurity & IT Support',
-        'S1 Sistem Informasi UAD (2026) | Web Security, QoS & Networking',
+        'S1 Sistem Informasi UAD (2022–2026) | Web Security, QoS & Networking',
       ];
       const typingEl = document.getElementById('typing-output');
       let phraseIdx = 0;
@@ -784,7 +1011,161 @@
         }
       }
 
-      // 2. Logika CLI Terminal Interaktif
+      // 2. Modal Detail Proyek / Pengalaman
+      const projectDetails = {
+        bootcamp: {
+          badge: 'CYBERSECURITY • BOOTCAMP',
+          org: 'Nusacodes',
+          title: 'Cybersecurity & Web Hacking Bootcamp (Nusacodes)',
+          summary:
+            'Praktik langsung pengujian keamanan aplikasi web, analisis lalu lintas HTTP, pemindaian celah keamanan, serta analisis kasus insiden kebocoran data.',
+          abstract: '',
+          highlights: [
+            'Melakukan pengujian kerentanan aplikasi web (OWASP Top 10, termasuk SQL Injection dan Stored XSS) pada lingkungan DVWA yang dijalankan melalui Docker dan XAMPP.',
+            'Melakukan inspeksi HTTP header dan cookie menggunakan Browser DevTools serta menjalankan pemindaian dan enumerasi dengan Nuclei v3.11.1, ffuf v2.3.0, sqlmap, dan Nmap.',
+            'Menyusun analisis studi kasus insiden kebocoran data BSI 2023 dari sisi dampak kerentanan sistem dan langkah mitigasi keamanan.',
+          ],
+          tags: ['OWASP Top 10', 'SQL Injection', 'Stored XSS', 'DVWA', 'Docker', 'XAMPP', 'Nuclei v3.11.1', 'ffuf v2.3.0', 'sqlmap', 'Nmap', 'Browser DevTools', 'BSI 2023'],
+        },
+        wargames: {
+          badge: 'CYBERSECURITY • LINUX & CTF LABS',
+          org: 'OverTheWire Bandit & CyLab Security Academy',
+          title: 'Linux Wargames & CTF Labs',
+          summary:
+            'Latihan baris perintah Linux, navigasi sistem file, manajemen hak akses, serta eksplorasi jalur eskalasi hak akses melalui tantangan wargame dan CTF.',
+          abstract: '',
+          highlights: [
+            'Menyelesaikan seluruh 33 level OverTheWire Bandit melalui koneksi SSH (port 2220) dengan penguasaan perintah dasar hingga lanjutan di lingkungan Linux CLI.',
+            'Mengerjakan berbagai tantangan CyLab Security Academy yang mencakup manajemen file permissions, teknik shell escapes, serta konsep dasar privilege escalation.',
+          ],
+          tags: ['Linux CLI', 'SSH (Port 2220)', 'OverTheWire Bandit (33 Levels)', 'CyLab Security Academy', 'File Permissions', 'Shell Escapes', 'Privilege Escalation'],
+        },
+        thesis: {
+          badge: 'NETWORKING & IT • SKRIPSI S-1',
+          org: 'Kampus 4 Universitas Ahmad Dahlan',
+          title: 'Wi-Fi QoS Analysis & Optimization (Kampus 4 UAD)',
+          summary:
+            'Penelitian deskriptif kuantitatif mengenai pengukuran Quality of Service (QoS) jaringan Wi-Fi Kampus 4 UAD berdasarkan standar TIPHON beserta perumusan rekomendasi optimasi berjenjang.',
+          abstract:
+            'Jaringan Wi-Fi merupakan infrastruktur vital penunjang kegiatan akademik di Universitas Ahmad Dahlan (UAD), khususnya di Kampus 4 yang menjadi pusat integrasi berbagai fakultas dengan volume pengguna tinggi. Meningkatnya jumlah pengguna pasca-pandemi menimbulkan berbagai kendala performa jaringan, seperti Disconnection, dead zone, dan penurunan kecepatan akses pada jam sibuk. Penelitian ini bertujuan mengukur kualitas layanan jaringan Wi-Fi Kampus 4 UAD berdasarkan standar Quality of Service (QoS) TIPHON dan menyusun rekomendasi optimasi. Metode penelitian bersifat deskriptif kuantitatif, dengan pengambilan data pada 10 titik lokasi strategis, dua frekuensi (2,4 GHz dan 5GHz), selama dua hari sibuk (Senin dan Rabu, pukul 09.00–14.00 WIB), menggunakan Axence Net Tools5 untuk empat parameter QoS (Throughput, Delay, Jitter, Packet loss) dan IPerf3 sebagai pembanding pengukuran Throughput, sehingga diperoleh 120 data pengukuran per parameter. Hasil penelitian menunjukkan Delay (18,8 ms), Packet loss (0,24%), dan Jitter (1,25 ms) berkategori Sangat Baik hingga Baik, sedangkan Throughput jauh di bawah standar (0,266 Kbps, kategori Buruk) secara konsisten di seluruh titik, mengindikasikan perlunya verifikasi ulang metode pengukuran. Berdasarkan temuan tersebut, dengan mempertimbangkan kebijakan efisiensi anggaran yang berlaku di UAD, penelitian ini merumuskan lima rekomendasi optimasi secara berjenjang sesuai tingkat urgensi dan biaya implementasi: verifikasi ulang pengukuran Throughput, optimasi konfigurasi kanal dan manajemen bandwidth pada perangkat yang tersedia, evaluasi dan reposisi Access Point pada titik dengan indikasi penurunan performa, penambahan perangkat baru yang difokuskan pada titik dead zone terkonfirmasi, serta pemantauan kualitas jaringan secara berkelanjutan oleh pihak BSI UAD.',
+          highlights: [
+            'Pengambilan data pada 10 titik lokasi strategis di dua frekuensi (2,4 GHz dan 5 GHz) selama dua hari sibuk (Senin & Rabu, pukul 09.00–14.00 WIB) dengan total 120 data pengukuran per parameter.',
+            'Evaluasi empat parameter QoS TIPHON: Delay (18,8 ms — Sangat Baik), Packet loss (0,24% — Sangat Baik), Jitter (1,25 ms — Baik), dan Throughput (0,266 Kbps) menggunakan Axence Net Tools5 dan IPerf3.',
+            'Merumuskan lima rekomendasi optimasi berjenjang yang selaras dengan kebijakan efisiensi anggaran UAD serta simulasi topologi pada Cisco Packet Tracer.',
+          ],
+          tags: ['TIPHON QoS', '2.4 GHz & 5 GHz', 'Throughput', 'Delay', 'Jitter', 'Packet Loss', 'Axence Net Tools5', 'IPerf3', 'Cisco Packet Tracer'],
+        },
+        muzakki: {
+          badge: 'SYSTEM & DATA • LAZISMU',
+          org: 'Lazismu Kotagede, Yogyakarta',
+          title: 'Pengembangan Sistem Kategorisasi Muzakki untuk Optimalisasi Pengelolaan Donasi di Lazismu',
+          summary:
+            'A system developed to categorize Muzakki (donors) in Lazismu with the aim of optimizing donation management. This system is designed to increase efficiency in donation distribution and facilitate the analysis of Muzakki profiles.',
+          abstract: '',
+          highlights: [
+            'Mengolah dan menstrukturkan data transaksi donasi untuk memetakan karakteristik serta riwayat kontribusi Muzakki (donatur).',
+            'Menerapkan segmentasi donatur dan algoritma kategorisasi untuk mendukung optimalisasi pengelolaan serta efisiensi distribusi donasi.',
+            'Mempermudah tim dalam menganalisis profil Muzakki sebagai dasar pengambilan keputusan program penghimpunan dan penyaluran.',
+          ],
+          tags: ['Donation Data Processing', 'Donor Segmentation', 'Categorization Algorithms', 'Muzakki Profile Analysis', 'System Development'],
+        },
+        lazismu_uiux: {
+          badge: 'UI/UX & WEB TESTING • IT SUPPORT INTERN',
+          org: 'Lazismu Kotagede, Yogyakarta',
+          title: 'UI/UX Dashboard Analitik Pengelolaan Zakat & IT Support — Lazismu Kotagede',
+          summary:
+            'Perancangan desain antarmuka (UI/UX) dan pengujian fungsional web pada dashboard analitik pengelolaan zakat, disertai dukungan troubleshooting operasional harian.',
+          abstract: '',
+          highlights: [
+            'Merancang desain antarmuka (UI/UX), alur navigasi pengguna, serta tata letak visual dashboard analitik berbasis web untuk pengelolaan data zakat.',
+            'Melakukan pengujian fungsionalitas dan antarmuka (functional web testing) untuk memastikan kesesuaian fitur sebelum digunakan secara operasional.',
+            'Memberikan dukungan troubleshooting harian terhadap kendala jaringan lokal, perangkat kerja, dan aplikasi yang digunakan rekan tim.',
+          ],
+          tags: ['Desain UI/UX', 'Wireframing & User Flow', 'Dashboard Analytics', 'Functional Web Testing', 'IT Support', 'Network & Device Troubleshooting'],
+        },
+      };
+
+      const modal = document.getElementById('project-modal');
+      const modalBadge = document.getElementById('modal-badge');
+      const modalOrg = document.getElementById('modal-org');
+      const modalTitle = document.getElementById('modal-title');
+      const modalSummary = document.getElementById('modal-summary');
+      const modalAbstractWrapper = document.getElementById('modal-abstract-wrapper');
+      const modalAbstract = document.getElementById('modal-abstract');
+      const modalHighlights = document.getElementById('modal-highlights');
+      const modalTags = document.getElementById('modal-tags');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function openProjectModal(projectId) {
+        const item = projectDetails[projectId];
+        if (!item || !modal) return;
+
+        modalBadge.textContent = item.badge;
+        modalOrg.textContent = item.org;
+        modalTitle.textContent = item.title;
+        modalSummary.textContent = item.summary;
+
+        if (item.abstract) {
+          modalAbstract.textContent = item.abstract;
+          modalAbstractWrapper.classList.remove('hidden');
+        } else {
+          modalAbstract.textContent = '';
+          modalAbstractWrapper.classList.add('hidden');
+        }
+
+        modalHighlights.innerHTML = item.highlights
+          .map(function (point) {
+            return '<li>' + escapeHtml(point) + '</li>';
+          })
+          .join('');
+
+        modalTags.innerHTML = item.tags
+          .map(function (tag) {
+            return '<span class="px-2.5 py-1 rounded-md bg-[#0a0e17] border border-terminal-border text-terminal-cyan text-[11px]">' + escapeHtml(tag) + '</span>';
+          })
+          .join('');
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeProjectModal() {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      document.querySelectorAll('[data-open-project]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+          e.stopPropagation();
+          openProjectModal(el.getAttribute('data-open-project'));
+        });
+      });
+
+      if (closeModalBtn) {
+        closeModalBtn.addEventListener('click', closeProjectModal);
+      }
+
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeProjectModal();
+        });
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeProjectModal();
+      });
+
+      // 3. Logika CLI Terminal Interaktif (bersih tanpa duplikasi proyek)
       const cliForm = document.getElementById('terminal-form');
       const cliInput = document.getElementById('terminal-input');
       const cliOutput = document.getElementById('terminal-output');
@@ -794,17 +1175,15 @@
         help: `
           <div class="text-terminal-cyan font-semibold">Perintah yang tersedia:</div>
           <div class="pl-3 space-y-0.5 text-slate-300">
-            <div><span class="text-terminal-emerald">whoami</span>   — Ringkasan identitas &amp; fokus karier</div>
-            <div><span class="text-terminal-emerald">skills</span>   — Matriks keahlian Cybersecurity, Networking &amp; Web/Tools</div>
-            <div><span class="text-terminal-emerald">projects</span> — Bootcamp Nusacodes, Wargames/CTF Labs &amp; Magang Lazismu</div>
-            <div><span class="text-terminal-emerald">research</span> — Riset skripsi QoS Wi-Fi TIPHON &amp; studi kasus insiden BSI 2023</div>
-            <div><span class="text-terminal-emerald">contact</span>  — Email, GitHub &amp; LinkedIn</div>
-            <div><span class="text-terminal-emerald">clear</span>    — Bersihkan layar terminal</div>
+            <div><span class="text-terminal-emerald">whoami</span>  — Ringkasan identitas, pendidikan (2022–2026) &amp; fokus karier</div>
+            <div><span class="text-terminal-emerald">skills</span>  — Matriks keahlian Cybersecurity, Networking &amp; Desain UI/UX</div>
+            <div><span class="text-terminal-emerald">contact</span> — Email, GitHub &amp; LinkedIn</div>
+            <div><span class="text-terminal-emerald">clear</span>   — Bersihkan layar terminal</div>
           </div>
         `,
         whoami: `
           <div>
-            <span class="text-white font-semibold">Zahra Agustina, S.Kom.</span> — Lulusan S1 Sistem Informasi Universitas Ahmad Dahlan (2026), Yogyakarta.<br />
+            <span class="text-white font-semibold">Zahra Agustina, S.Kom.</span> — Lulusan S1 Sistem Informasi Universitas Ahmad Dahlan (2022–2026), Yogyakarta.<br />
             <span class="text-terminal-muted">Fokus:</span> <span class="text-terminal-emerald">Entry-Level Cybersecurity, Computer Networking &amp; IT Support</span>.
           </div>
         `,
@@ -813,22 +1192,7 @@
           <div class="pl-3 space-y-1 text-slate-300">
             <div><span class="text-terminal-emerald">Cybersecurity &amp; Testing:</span> OWASP Top 10, SQL Injection, Stored XSS, DVWA, Nuclei v3.11.1, ffuf v2.3.0, sqlmap, Nmap, HTTP header/cookie inspection, privilege escalation labs.</div>
             <div><span class="text-terminal-emerald">Networking &amp; IT Support:</span> Wi-Fi QoS (TIPHON, 2.4 GHz &amp; 5 GHz), Axence NetTools 5, IPerf3, Cisco Packet Tracer, local network/device/application troubleshooting.</div>
-            <div><span class="text-terminal-emerald">Web, Systems &amp; Tools:</span> Kali Linux, Linux CLI, SSH, Docker, XAMPP, Browser DevTools, UI/UX dashboard design, functional web testing, Git/GitHub.</div>
-          </div>
-        `,
-        projects: `
-          <div class="text-terminal-cyan font-semibold">[+] Experience &amp; Projects:</div>
-          <div class="pl-3 space-y-1 text-slate-300">
-            <div>1. <span class="text-white font-semibold">Cybersecurity &amp; Web Hacking Bootcamp (Nusacodes):</span> Pengujian kerentanan OWASP Top 10 (SQLi, Stored XSS) di DVWA (Docker/XAMPP), inspeksi DevTools, Nuclei v3.11.1, ffuf v2.3.0, sqlmap, Nmap, serta analisis insiden BSI 2023.</div>
-            <div>2. <span class="text-white font-semibold">Linux Wargames &amp; CTF Labs:</span> Menyelesaikan seluruh 33 level OverTheWire Bandit via SSH (port 2220) dan tantangan CyLab Security Academy (Linux CLI, permissions, shell escapes, privilege escalation).</div>
-            <div>3. <span class="text-white font-semibold">UI/UX &amp; Web Testing Intern — Lazismu Kotagede:</span> Desain UI/UX &amp; pengujian dashboard analitik manajemen zakat berbasis web, serta troubleshooting jaringan lokal, perangkat, dan aplikasi tim.</div>
-          </div>
-        `,
-        research: `
-          <div class="text-terminal-cyan font-semibold">[+] Undergraduate Thesis Research &amp; Case Analysis:</div>
-          <div class="pl-3 space-y-1 text-slate-300">
-            <div>&bull; <span class="text-terminal-emerald">Wi-Fi QoS Analysis &amp; Optimization (Kampus 4 UAD):</span> Pengukuran empiris throughput, packet loss, delay, dan jitter berbasis standar <span class="text-white">TIPHON</span> pada frekuensi 2.4 GHz &amp; 5 GHz dengan <span class="text-white">Axence NetTools 5</span> dan <span class="text-white">IPerf3</span>, serta simulasi optimasi di <span class="text-white">Cisco Packet Tracer</span>.</div>
-            <div>&bull; <span class="text-terminal-emerald">Security Case Study:</span> Analisis insiden kebocoran data <span class="text-white">BSI 2023</span>.</div>
+            <div><span class="text-terminal-emerald">Web, Systems &amp; Desain UI/UX:</span> Desain UI/UX, Wireframing &amp; User Flow, UI/UX Dashboard Design, Functional Web Testing, Kali Linux, Linux CLI, SSH, Docker, XAMPP, DevTools, Git/GitHub.</div>
           </div>
         `,
         contact: `
@@ -841,15 +1205,6 @@
           </div>
         `,
       };
-
-      function escapeHtml(str) {
-        return str
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
 
       function appendCliBlock(html) {
         if (!cliOutput) return;
@@ -899,7 +1254,7 @@
         });
       });
 
-      // 3. Filter Proyek & Pengalaman
+      // 4. Filter Proyek & Pengalaman
       const filterButtons = document.querySelectorAll('.filter-btn');
       const projectCards = document.querySelectorAll('.project-card');
 
@@ -923,7 +1278,7 @@
         });
       });
 
-      // 4. Salin Email ke Clipboard dengan Toast
+      // 5. Salin Email ke Clipboard dengan Toast
       let toastTimer = null;
       function showToast(message) {
         const toast = document.getElementById('toast');
